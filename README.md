@@ -123,3 +123,13 @@ npm run electron:build
 ```bash
 npm run typecheck
 ```
+
+### 4.5. Gerar APK Nativo Android (Capacitor + Java 21)
+Requer **JDK 21** instalado (`winget install Microsoft.OpenJDK.21` no Windows).
+```bash
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+O APK de testes será gerado em `android/app/build/outputs/apk/debug/app-debug.apk`.
+

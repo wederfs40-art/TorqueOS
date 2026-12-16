@@ -1,0 +1,48 @@
+# Histórico da Conversa — Desenvolvimento do TorqueOS
+
+Este documento registra o resumo cronológico completo do diálogo e das entregas realizadas durante a construção do ecossistema **TorqueOS**.
+
+---
+
+## 1. Solicitação Inicial & Arquitetura
+- **Usuário:** Solicitou a criação do **TorqueOS** (gestão para oficinas mecânicas + enciclopédia técnica automotiva + catálogo de peças + scanner OBD2/UDS + IA Gemini), rodando como **Web SaaS (Next.js)** e **Desktop Windows (Electron)**, com banco **Offline-First (Dexie.js)** e **Supabase (PostgreSQL + RLS)**, conectado ao repositório `https://github.com/wederfs40-art/TorqueOS`.
+- **Assistente (Etapa 1):**
+  - Clonou o repositório e estruturou o projeto Next.js (App Router + TypeScript + Tailwind CSS).
+  - Configurou o Electron (`electron/main.js` e `electron/preload.js`) com IPC para portas seriais OBD2 (`serialport`), importação de XML de NF-e (`fast-xml-parser`), backup local JSON e impressão.
+  - Criou o schema completo no `Dexie.js` (`src/lib/db/dexie.ts`) com `syncQueue`, o schema SQL multi-tenant com RLS (`supabase/schema.sql`) e os seeds brasileiros (`src/lib/db/seeds.ts`) com 3 planos SaaS, 1 oficina demo e dados técnicos de **VW Gol 1.6 EA211**, **Chevrolet Onix 1.0 Turbo** e **Fiat Strada 1.3 Firefly**.
+
+## 2. Conexão com o GitHub
+- **Usuário:** Solicitou o commit/push para o GitHub (`faça commit para o github agora !`) e perguntou como anexar o repositório.
+- **Assistente:** Anexou o repositório `wederfs40-art/TorqueOS` aos recursos do projeto e realizou o `git push -u origin main`.
+
+## 3. Multiplataforma (Windows, Mac e Android) & Etapa 2
+- **Usuário:** Perguntou se o projeto tinha versão para Android (celular/tablet) e PC (Windows/Mac), quantas etapas faltavam e autorizou iniciar as próximas.
+- **Assistente:**
+  - Explicou que o Electron atende Windows e Mac, e que o Next.js + Dexie.js roda no Android via PWA (ou via Capacitor para `.apk` nativo).
+  - Executou a **Etapa 2**: criou `TorqueOSProvider.tsx`, `AppShell.tsx` (Sidebar responsiva, indicador Online/Offline/Sync, toggle Dark/Light), **Módulo 0** (`SaasAdminModule.tsx` com planos, Feature Flags e onboarding Trial 14 dias), **Módulo A** (`ChecklistModule.tsx` com mapa de avarias SVG e assinatura digital HTML5) e **Módulo B** (`KanbanModule.tsx` com 6 colunas Drag & Drop e cronômetro Play/Pause).
+
+## 4. Etapa 3 — Enciclopédia, IA Gemini & Scanner OBD2/UDS
+- **Usuário:** Autorizou a **Etapa 3** (`sim etapa 3... autorizado`).
+- **Assistente:**
+  - Criou o endpoint `/api/ai/diagnose` com `@google/genai` (`gemini-2.5-flash`).
+  - Construiu o **Módulo C** (`EncyclopediaModule.tsx`) com tabelas de torques, sincronismo, fluidos, notas elétricas e Copiloto Técnico Gemini.
+  - Construiu o **Módulo F** (`Obd2ScannerModule.tsx`) com suporte híbrido (Simulador, Electron SerialPort e Web Serial API), Live Data PIDs, leitura/apagamento de DTCs e rotinas UDS protegidas pela **Trava de Segurança** (`Bateria >= 12.2V` e `RPM = 0`).
+
+## 5. Etapa 4 — Catálogo, Estoque NF-e, Financeiro, CRM & PWA
+- **Usuário:** Autorizou a **Etapa 4** (`sim pode criar`).
+- **Assistente:**
+  - Construiu o **Módulo D** (`CatalogModule.tsx`) com busca OEM/equivalentes e gerador de cotação WhatsApp em 1 clique.
+  - Construiu o **Módulo E** (`InventoryFinanceModule.tsx`) com importação de XML NF-e, KPIs de estoque e CRM preventivo via WhatsApp.
+  - Criou a rota pública de aprovação `/orcamento/[token]` e o `public/manifest.json` para PWA Android.
+
+## 6. Documentação & Geração do APK Nativo Android
+- **Usuário:** Pediu a atualização da documentação e perguntou o que era necessário para rodar no celular, optando por gerar o **`.apk` nativo** para testes.
+- **Assistente:**
+  - Atualizou o `README.md` completo.
+  - Adicionou o **Capacitor** (`capacitor.config.ts` e pasta `android/`).
+  - Durante o build no Windows do usuário, identificou e corrigiu:
+    1. Navegação para a pasta `TorqueOS` antes de rodar `npm install` / `npm run build`.
+    2. Erro de prerender na rota `/orcamento/[token]` envolvendo `useParams()` em `<Suspense>`.
+    3. Geração de `out/index.html` e `npx cap sync android` para criar `capacitor.settings.gradle`.
+    4. Atualização do Java no Windows para **JDK 21** (`winget install Microsoft.OpenJDK.21`), permitindo concluir `./gradlew assembleDebug` e gerar `android/app/build/outputs/apk/debug/app-debug.apk`.
+- **Usuário:** Solicitou a atualização final da documentação no GitHub e a criação deste documento com todo o diálogo.
