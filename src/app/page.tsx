@@ -6,10 +6,13 @@ import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
 import { KanbanModule } from "@/components/modules/KanbanModule";
 import { ChecklistModule } from "@/components/modules/ChecklistModule";
 import { SaasAdminModule } from "@/components/modules/SaasAdminModule";
+import { EncyclopediaModule } from "@/components/modules/EncyclopediaModule";
+import { Obd2ScannerModule } from "@/components/modules/Obd2ScannerModule";
 
 export default function HomePage() {
   const { ready } = useTorqueOS();
   const [activeModule, setActiveModule] = useState<ActiveModule>("kanban");
+  const [dtcContext, setDtcContext] = useState<string>("");
 
   if (!ready) {
     return (
@@ -28,18 +31,26 @@ export default function HomePage() {
     <AppShell activeModule={activeModule} onSelectModule={setActiveModule}>
       {activeModule === "kanban" && <KanbanModule />}
       {activeModule === "checklist" && <ChecklistModule />}
+      {activeModule === "encyclopedia" && (
+        <EncyclopediaModule initialDtcContext={dtcContext} />
+      )}
+      {activeModule === "obd2" && (
+        <Obd2ScannerModule
+          onSendToGemini={(summary) => {
+            setDtcContext(summary);
+            setActiveModule("encyclopedia");
+          }}
+        />
+      )}
       {activeModule === "saas_admin" && <SaasAdminModule />}
-      {(activeModule === "encyclopedia" ||
-        activeModule === "obd2" ||
-        activeModule === "catalog" ||
-        activeModule === "inventory_finance") && (
+      {(activeModule === "catalog" || activeModule === "inventory_finance") && (
         <div className="p-8 rounded-xl bg-[var(--card)] border border-[var(--border)] text-center space-y-2">
           <h2 className="text-lg font-bold text-[#F59E0B]">
-            Módulo programado para as Etapas 3 e 4
+            Módulo programado para a Etapa 4 (Final)
           </h2>
           <p className="text-sm text-[var(--muted-foreground)]">
             A base de dados Dexie.js e os seeds já estão prontos. Solicite a
-            continuação para ativar este módulo.
+            Etapa 4 para ativar Catálogo, Estoque NF-e, Financeiro, CRM e PWA.
           </p>
         </div>
       )}
