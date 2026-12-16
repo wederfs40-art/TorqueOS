@@ -72,30 +72,27 @@ export function EncyclopediaModule({
     setAiResult(null);
 
     try {
-      const res = await fetch("/api/ai/diagnose", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          apiKey: apiKey.trim() || undefined,
-          vehicle: activeSpec
-            ? {
-                brand: activeSpec.brand,
-                model: activeSpec.model,
-                year: 2022,
-                engineCode: activeSpec.engineCode,
-              }
-            : undefined,
-          symptoms,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAiError(data.error || "Erro ao consultar Gemini.");
-      } else {
-        setAiResult(data.diagnosis);
+      const { GoogleGenAI } = await import("@google/genai");
+      const keyToUse = apiKey.trim();
+      if (!keyToUse) {
+        setAiError(
+          "Informe sua GEMINI_API_KEY clicando em 'API Key' acima para usar o Copiloto no modo offline/APK."
+        );
+        return;
       }
+      const ai = new GoogleGenAI({ apiKey: keyToUse });
+      const prompt = `Você é um Engenheiro Automotivo Sênior especialista em diagnóstico eletrônico (OBD2/UDS) e mecânica no Brasil.
+VEÍCULO: ${activeSpec ? `${activeSpec.brand} ${activeSpec.model} (${activeSpec.engineCode})` : "Não informado"}
+SINTOMAS / DTCs: ${symptoms}
+Responda em português com: 1) Causas Prováveis, 2) Testes Práticos, 3) Peças Envolvidas.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+      setAiResult(response.text ?? "Sem resposta do modelo.");
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : "Falha de rede.");
+      setAiError(err instanceof Error ? err.message : "Falha ao consultar Gemini.");
     } finally {
       setLoadingAi(false);
     }
