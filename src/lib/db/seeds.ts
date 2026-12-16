@@ -366,6 +366,272 @@ export const SEED_TECHNICAL_SPECS: TechnicalVehicleSpec[] = [
     ],
     updatedAt: "2026-01-15T00:00:00Z",
   },
+  {
+    id: "spec-chevrolet-captiva-36-v6",
+    brand: "Chevrolet",
+    model: "Captiva Sport 3.6 V6 AWD",
+    years: "2008–2017",
+    engineCode: "Alloytec 3.6 V6 (LY7 / LFX)",
+    displacement: "3.564 cm³ (6 cilindros em V, 24V)",
+    firingOrder: "1 - 2 - 3 - 4 - 5 - 6",
+    torques: [
+      {
+        component: "Cabeçote (Parafusos M11)",
+        stage1: "30 Nm",
+        stage2: "+ 150°",
+        sequenceNote: "Sequência em espiral do centro para as extremidades (8 parafusos por bancada)",
+      },
+      {
+        component: "Capa de Biela",
+        stage1: "25 Nm",
+        stage2: "+ 110°",
+      },
+      {
+        component: "Mancal Principal",
+        stage1: "20 Nm",
+        stage2: "+ 90°",
+      },
+      {
+        component: "Polia do Virabrequim",
+        stage1: "100 Nm",
+        stage2: "+ 150°",
+      },
+      {
+        component: "Velas de Ignição (Iridium)",
+        stage1: "24 Nm",
+      },
+      {
+        component: "Porcas de Roda",
+        stage1: "140 Nm",
+      },
+    ],
+    timingSystem: {
+      type: "chain",
+      intervalKm: 999999,
+      marksSummary:
+        "3 correntes de comando (primária + 2 secundárias). Alinhar elos coloridos com as marcas das polias VVT e virabrequim na posição de referência.",
+      steps: [
+        "Posicionar o virabrequim na marca de fasagem (chaveta às 12h / marca na bomba de óleo).",
+        "Instalar a corrente primária alinhando os elos cobreados nas engrenagens intermediárias.",
+        "Instalar as correntes secundárias das bancadas 1 e 2 alinhando os elos pretos/azuis nas marcas de admissão e escape.",
+        "Atenção: códigos P0008/P0009/P0016 indicam alongamento das correntes.",
+      ],
+    },
+    fluids: [
+      {
+        system: "Óleo do Motor",
+        specification: "SAE 5W-30 100% Sintético Dexos1 Gen2/Gen3",
+        capacity: "5,7 Litros (com filtro)",
+        intervalKm: 10000,
+      },
+      {
+        system: "Transmissão Automática (6T70 / 6T75 AWD)",
+        specification: "ATF Dexron VI",
+        capacity: "8,5 Litros (troca total)",
+        intervalKm: 60000,
+      },
+      {
+        system: "Caixa de Transferência & Diferencial Traseiro AWD",
+        specification: "SAE 75W-90 Sintético GL-5",
+        capacity: "0,8 L (Transfer) + 0,7 L (Diferencial)",
+        intervalKm: 60000,
+      },
+      {
+        system: "Arrefecimento",
+        specification: "Dex-Cool OAT Laranja (50/50)",
+        capacity: "10,2 Litros",
+        intervalKm: 60000,
+      },
+    ],
+    electricalNotes: [
+      "Módulo TCM integrado ao corpo de válvulas da 6T70.",
+      "Sensor de pressão de combustível e bicos injetores GDI (motores LFX 2011+): alta pressão até 150 bar.",
+    ],
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+  {
+    id: "spec-renault-logan-16",
+    brand: "Renault",
+    model: "Logan 1.6 16V / 8V",
+    years: "2014–2024",
+    engineCode: "K4M 1.6 16V / H4M SCe",
+    displacement: "1.598 cm³ (4 cilindros)",
+    firingOrder: "1 - 3 - 4 - 2",
+    torques: [
+      {
+        component: "Cabeçote",
+        stage1: "20 Nm",
+        stage2: "+ 240° (ou 2x 120°)",
+        sequenceNote: "Espiral do centro para as extremidades",
+      },
+      {
+        component: "Capa de Biela",
+        stage1: "20 Nm",
+        stage2: "+ 45°",
+      },
+      {
+        component: "Mancal Principal",
+        stage1: "25 Nm",
+        stage2: "+ 47°",
+      },
+      {
+        component: "Polia do Virabrequim (sem chaveta no K4M)",
+        stage1: "40 Nm",
+        stage2: "+ 115°",
+        sequenceNote: "Parafuso novo obrigatório; polia louca no K4M",
+      },
+      {
+        component: "Velas de Ignição",
+        stage1: "25 Nm",
+      },
+      {
+        component: "Parafusos de Roda",
+        stage1: "105 Nm",
+      },
+    ],
+    timingSystem: {
+      type: "belt",
+      intervalKm: 60000,
+      marksSummary:
+        "K4M: Correia dentada sem chaveta no virabrequim (uso obrigatório do pino PMS Mot.1489 e régua de comandos Mot.1496). H4M SCe: Corrente de comando.",
+      steps: [
+        "No K4M, remover o bujão do bloco e inserir o pino trava Mot.1489.",
+        "Encaixar a régua Mot.1496 nas ranhuras traseiras dos dois comandos.",
+        "Tensionar a correia dentada até alinhar o ponteiro do tensor e apertar a polia do virabrequim com parafuso novo.",
+      ],
+    },
+    fluids: [
+      {
+        system: "Óleo do Motor",
+        specification: "SAE 10W-40 Semissintético ou 5W-30 Sintético (RN0700)",
+        capacity: "4,8 Litros (K4M) / 4,3 Litros (H4M)",
+        intervalKm: 10000,
+      },
+      {
+        system: "Transmissão Manual (JH3 / JR5)",
+        specification: "SAE 75W-80 GL-4+ (Elf NFJ)",
+        capacity: "2,8 Litros",
+        intervalKm: 80000,
+      },
+      {
+        system: "Arrefecimento",
+        specification: "Glaceol RX Tipo D (50/50)",
+        capacity: "5,5 Litros",
+        intervalKm: 60000,
+      },
+    ],
+    electricalNotes: [
+      "Bobinas individuais tipo lápis (K4M): falha em par (1-4 ou 2-3) pode indicar driver ou chicote.",
+      "Corpo de borboleta motorizado requer aprendizado via scanner após limpeza.",
+    ],
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+  {
+    id: "spec-toyota-corolla-20",
+    brand: "Toyota",
+    model: "Corolla 2.0 16V",
+    years: "2020–2025",
+    engineCode: "M20A-FKB Dynamic Force",
+    displacement: "1.986 cm³ (4 cilindros, 16V)",
+    firingOrder: "1 - 3 - 4 - 2",
+    torques: [
+      { component: "Cabeçote", stage1: "49 Nm", stage2: "+ 90°", stage3: "+ 45°" },
+      { component: "Capa de Biela", stage1: "25 Nm", stage2: "+ 90°" },
+      { component: "Velas de Ignição", stage1: "18 Nm" },
+      { component: "Porcas de Roda", stage1: "103 Nm" },
+    ],
+    timingSystem: {
+      type: "chain",
+      intervalKm: 999999,
+      marksSummary: "Corrente de comando com duplo VVT-iE (admissão elétrica, escape hidráulico).",
+      steps: ["Alinhar elos marcados da corrente com as marcas das polias VVT-iE e virabrequim."],
+    },
+    fluids: [
+      { system: "Óleo do Motor", specification: "SAE 0W-20 API SP / ILSAC GF-6A", capacity: "4,3 Litros", intervalKm: 10000 },
+      { system: "Transmissão Direct Shift-CVT", specification: "Toyota ATF WS / CVT FE", capacity: "7,4 Litros", intervalKm: 80000 },
+      { system: "Arrefecimento", specification: "Toyota Super Long Life Coolant (Rosa)", capacity: "6,2 Litros", intervalKm: 100000 },
+    ],
+    electricalNotes: ["Injeção dupla (D-4S: direta + indireta). Bateria 60Ah."],
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+  {
+    id: "spec-hyundai-hb20-10",
+    brand: "Hyundai",
+    model: "HB20 1.0 / 1.6",
+    years: "2013–2025",
+    engineCode: "Kappa 1.0 12V / Gamma 1.6 16V",
+    displacement: "998 cm³ / 1.591 cm³",
+    firingOrder: "1 - 2 - 3 (1.0) / 1 - 3 - 4 - 2 (1.6)",
+    torques: [
+      { component: "Cabeçote", stage1: "30 Nm", stage2: "+ 90°", stage3: "+ 90°" },
+      { component: "Velas de Ignição", stage1: "20 Nm" },
+      { component: "Porcas de Roda", stage1: "110 Nm" },
+    ],
+    timingSystem: {
+      type: "chain",
+      intervalKm: 999999,
+      marksSummary: "Corrente de comando silenciosa com tensionador hidráulico.",
+      steps: ["Alinhar os elos escuros da corrente com as marcas dos comandos e virabrequim."],
+    },
+    fluids: [
+      { system: "Óleo do Motor", specification: "SAE 5W-30 API SP / ILSAC GF-6", capacity: "3,0 L (1.0) / 3,6 L (1.6)", intervalKm: 10000 },
+      { system: "Arrefecimento", specification: "Etilenoglicol OAT 50/50", capacity: "5,0 Litros", intervalKm: 60000 },
+    ],
+    electricalNotes: ["Sensor de rotação CKP sensível a sujeira metálica; falha gera corte de partida."],
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+  {
+    id: "spec-jeep-compass-t270",
+    brand: "Jeep",
+    model: "Compass 1.3 Turbo T270",
+    years: "2022–2025",
+    engineCode: "GSE T270 1.3 Turbo",
+    displacement: "1.332 cm³ (4 cilindros, MultiAir III)",
+    firingOrder: "1 - 3 - 4 - 2",
+    torques: [
+      { component: "Cabeçote", stage1: "30 Nm", stage2: "+ 90°", stage3: "+ 90°" },
+      { component: "Velas de Ignição", stage1: "20 Nm" },
+      { component: "Parafusos de Roda", stage1: "120 Nm" },
+    ],
+    timingSystem: {
+      type: "chain",
+      intervalKm: 999999,
+      marksSummary: "Corrente de comando + sistema eletro-hidráulico MultiAir III na admissão.",
+      steps: ["Travar o comando de escape com ferramenta específica e alinhar PMS."],
+    },
+    fluids: [
+      { system: "Óleo do Motor", specification: "SAE 0W-30 ACEA C2 (Selenia Digitek)", capacity: "4,3 Litros", intervalKm: 12000 },
+      { system: "Transmissão Automática (AT6)", specification: "ATF AW-1", capacity: "6,5 Litros", intervalKm: 60000 },
+    ],
+    electricalNotes: ["Sistema MultiAir depende 100% da viscosidade correta 0W-30; óleo errado causa falhas P1061-P1064."],
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
+  {
+    id: "spec-ford-ranger-32",
+    brand: "Ford",
+    model: "Ranger 3.2 TDCi Diesel 4x4",
+    years: "2013–2023",
+    engineCode: "Duratorq 3.2 5Cil (P5AT)",
+    displacement: "3.198 cm³ (5 cilindros, 20V)",
+    firingOrder: "1 - 2 - 4 - 5 - 3",
+    torques: [
+      { component: "Cabeçote", stage1: "40 Nm", stage2: "+ 90°", stage3: "+ 90°" },
+      { component: "Bicos Injetores (Grampo)", stage1: "6 Nm", stage2: "+ 180°" },
+      { component: "Porcas de Roda", stage1: "135 Nm" },
+    ],
+    timingSystem: {
+      type: "chain",
+      intervalKm: 999999,
+      marksSummary: "Corrente de comando dupla com pinos de travamento no volante e comandos.",
+      steps: ["Travar volante do motor e eixos comando com kit de fasagem Duratorq."],
+    },
+    fluids: [
+      { system: "Óleo do Motor", specification: "SAE 5W-30 ACEA A5/B5 ou C2 (DPF)", capacity: "9,8 Litros", intervalKm: 10000 },
+      { system: "Transmissão Automática (6R80)", specification: "Mercon LV", capacity: "10,5 Litros", intervalKm: 80000 },
+    ],
+    electricalNotes: ["Válvula EGR e Filtro DPF: monitorar pressão diferencial via OBD2."],
+    updatedAt: "2026-01-15T00:00:00Z",
+  },
 ];
 
 export const SEED_CATALOG_PARTS: CatalogPart[] = [
@@ -566,6 +832,7 @@ export const SEED_DEMO_INVENTORY: InventoryItem[] = [
 ];
 
 export async function seedDatabaseIfEmpty(): Promise<void> {
+  await db.technicalSpecs.bulkPut(SEED_TECHNICAL_SPECS);
   const planCount = await db.saasPlans.count();
   if (planCount > 0) return;
 

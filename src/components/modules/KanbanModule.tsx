@@ -5,6 +5,7 @@ import { Play, Pause, Plus, Clock, Car, ExternalLink } from "lucide-react";
 import { db, enqueueSync } from "@/lib/db/dexie";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
 import { formatCurrencyBRL } from "@/lib/utils";
+import { WorkOrderModal } from "./WorkOrderModal";
 import type {
   Vehicle,
   WorkOrder,
@@ -25,6 +26,7 @@ export function KanbanModule() {
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [vehicles, setVehicles] = useState<Record<string, Vehicle>>({});
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<WorkOrder | null>(null);
   const [newComplaint, setNewComplaint] = useState("");
   const [showNewForm, setShowNewForm] = useState(false);
 
@@ -248,7 +250,8 @@ export function KanbanModule() {
                       key={os.id}
                       draggable
                       onDragStart={() => setDraggedId(os.id)}
-                      className="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[#F59E0B] cursor-grab active:cursor-grabbing space-y-2 shadow-sm"
+                      onClick={() => setSelectedOrder(os)}
+                      className="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[#F59E0B] cursor-pointer space-y-2 shadow-sm"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-[#F59E0B] font-mono">
@@ -317,6 +320,27 @@ export function KanbanModule() {
           );
         })}
       </div>
+
+      {selectedOrder && (
+        <WorkOrderModal
+          order={selectedOrder}
+          vehicle={vehicles[selectedOrder.vehicleId]}
+          onClose={() => setSelectedOrder(null)}
+          onSave={async (updated) => {
+            if (!activeTenant) return;
+            await db.workOrders.put(updated);
+            await enqueueSync(
+              "work_orders",
+              updated.id,
+              activeTenant.id,
+              "update",
+              updated
+            );
+            await refreshContext();
+            await loadOrders();
+          }}
+        />
+      )}
     </div>
   );
 }

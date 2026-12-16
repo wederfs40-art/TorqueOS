@@ -22,6 +22,8 @@ export function EncyclopediaModule({
   const { features } = useTorqueOS();
   const [specs, setSpecs] = useState<TechnicalVehicleSpec[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [generatingSpec, setGeneratingSpec] = useState(false);
   const [tab, setTab] = useState<"torques" | "timing" | "fluids" | "electrical">(
     "torques"
   );
@@ -98,27 +100,128 @@ Responda em português com: 1) Causas Prováveis, 2) Testes Práticos, 3) Peças
     }
   };
 
+  const filteredSpecs = specs.filter((s) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      s.brand.toLowerCase().includes(q) ||
+      s.model.toLowerCase().includes(q) ||
+      s.engineCode.toLowerCase().includes(q)
+    );
+  });
+
+  const handleGenerateSpecWithAi = async () => {
+    const keyToUse = apiKey.trim();
+    if (!keyToUse) {
+      setShowKeyInput(true);
+      setAiError("Informe sua GEMINI_API_KEY para gerar fichas de qualquer veículo.");
+      return;
+    }
+    if (!searchQuery.trim()) return;
+    setGeneratingSpec(true);
+    setAiError(null);
+    try {
+      const { GoogleGenAI } = await import("@google/genai");
+      const ai = new GoogleGenAI({ apiKey: keyToUse });
+      const prompt = `Gere uma ficha técnica automotiva em JSON válido (sem markdown, apenas JSON puro) para o veículo "${searchQuery.trim()}" seguindo exatamente esta estrutura:
+{
+  "brand": "Marca",
+  "model": "Modelo",
+  "years": "Anos",
+  "engineCode": "Código do Motor",
+  "displacement": "Cilindrada",
+  "firingOrder": "Ordem de ignição",
+  "torques": [{"component": "Cabeçote", "stage1": "30 Nm", "stage2": "+ 90°", "sequenceNote": "Espiral do centro para fora"}],
+  "timingSystem": {"type": "belt", "intervalKm": 60000, "marksSummary": "Resumo", "steps": ["Passo 1"]},
+  "fluids": [{"system": "Óleo do Motor", "specification": "5W-30", "capacity": "4,0 L", "intervalKm": 10000}],
+  "electricalNotes": ["Nota elétrica 1"]
+}`;
+      const res = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+      const raw = (res.text ?? "").replace(/```json|```/g, "").trim();
+      const parsed = JSON.parse(raw);
+      const newSpec: TechnicalVehicleSpec = {
+        id: `spec-ai-${Date.now()}`,
+        brand: parsed.brand || searchQuery.trim(),
+        model: parsed.model || "",
+        years: parsed.years || "—",
+        engineCode: parsed.engineCode || "—",
+        displacement: parsed.displacement || "—",
+        firingOrder: parsed.firingOrder || "—",
+        torques: parsed.torques || [],
+        timingSystem: parsed.timingSystem || {
+          type: "chain",
+          intervalKm: 999999,
+          marksSummary: "—",
+          steps: [],
+        },
+        fluids: parsed.fluids || [],
+        electricalNotes: parsed.electricalNotes || [],
+        updatedAt: new Date().toISOString(),
+      };
+      await db.technicalSpecs.put(newSpec);
+      setSpecs((prev) => [newSpec, ...prev]);
+      setSelectedId(newSpec.id);
+    } catch (err) {
+      setAiError(
+        err instanceof Error
+          ? `Erro ao gerar ficha: ${err.message}`
+          : "Erro ao gerar ficha."
+      );
+    } finally {
+      setGeneratingSpec(false);
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
       {/* Enciclopédia Técnica (2/3) */}
       <div className="xl:col-span-2 space-y-4">
-        <div className="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-[#F59E0B]" />
-            <h2 className="font-semibold">Enciclopédia Técnica Automotiva</h2>
+        <div className="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-[#F59E0B]" />
+              <h2 className="font-semibold">
+                Enciclopédia Técnica ({specs.length} veículos)
+              </h2>
+            </div>
+
+            <select
+              value={selectedId}
+              onChange={(e) => setSelectedId(e.target.value)}
+              className="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium"
+            >
+              {(filteredSpecs.length > 0 ? filteredSpecs : specs).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.brand} {s.model} ({s.engineCode})
+                </option>
+              ))}
+            </select>
           </div>
 
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium"
-          >
-            {specs.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.brand} {s.model} ({s.engineCode})
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              placeholder="Buscar veículo (ex: Captiva, Logan, Corolla) ou digite qualquer carro para gerar com IA..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="flex-1 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm"
+            />
+            {searchQuery.trim() && filteredSpecs.length === 0 && (
+              <button
+                type="button"
+                onClick={handleGenerateSpecWithAi}
+                disabled={generatingSpec}
+                className="px-4 py-2 rounded-lg bg-[#F59E0B] text-[#0F172A] font-semibold text-xs flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Sparkles className="w-4 h-4" />
+                {generatingSpec
+                  ? "Gerando ficha..."
+                  : "Gerar Ficha com IA Gemini"}
+              </button>
+            )}
+          </div>
         </div>
 
         {activeSpec && (
