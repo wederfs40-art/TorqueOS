@@ -15,6 +15,10 @@ import type {
   CrmReminder,
   SyncQueueItem,
   SyncOperation,
+  ServiceKit,
+  VehicleCatalogNode,
+  FiscalDocument,
+  MechanicCommission,
 } from "@/types/torqueos";
 
 export class TorqueOSDatabase extends Dexie {
@@ -32,6 +36,10 @@ export class TorqueOSDatabase extends Dexie {
   financialTransactions!: Table<FinancialTransaction, string>;
   crmReminders!: Table<CrmReminder, string>;
   syncQueue!: Table<SyncQueueItem, number>;
+  serviceKits!: Table<ServiceKit, string>;
+  vehicleCatalogTree!: Table<VehicleCatalogNode, string>;
+  fiscalDocuments!: Table<FiscalDocument, string>;
+  mechanicCommissions!: Table<MechanicCommission, string>;
 
   constructor() {
     super("TorqueOS_OfflineDB");
@@ -54,6 +62,13 @@ export class TorqueOSDatabase extends Dexie {
       crmReminders:
         "id, tenantId, customerId, vehicleId, status, predictedServiceDate",
       syncQueue: "++id, table, recordId, tenantId, status, createdAt",
+    });
+
+    this.version(2).stores({
+      serviceKits: "id, tenantId, name",
+      vehicleCatalogTree: "id, brand, model, engine",
+      fiscalDocuments: "id, tenantId, workOrderId, docType, status",
+      mechanicCommissions: "id, tenantId, workOrderId, mechanicId",
     });
   }
 }

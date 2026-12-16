@@ -58,11 +58,11 @@ export function AppShell({
     icon: React.ElementType;
     locked?: boolean;
   }[] = [
-    { id: "kanban", label: "Pátio Kanban & O.S.", icon: Kanban },
-    { id: "checklist", label: "Checklist Visual", icon: ClipboardCheck },
+    { id: "kanban", label: "Pátio e Ordens de Serviço", icon: Kanban },
+    { id: "checklist", label: "Recepção e Checklist", icon: ClipboardCheck },
     {
       id: "encyclopedia",
-      label: "Enciclopédia + IA",
+      label: "Enciclopédia Técnica",
       icon: BookOpen,
       locked: !features.technicalEncyclopedia,
     },
@@ -80,10 +80,10 @@ export function AppShell({
     },
     {
       id: "inventory_finance",
-      label: "Estoque & Financeiro",
+      label: "Estoque, Caixa e Fiscal",
       icon: DollarSign,
     },
-    { id: "saas_admin", label: "Planos & Super Admin", icon: Crown },
+    { id: "saas_admin", label: "Planos e Administração", icon: Crown },
   ];
 
   const handleNav = (id: ActiveModule) => {
@@ -168,7 +168,7 @@ export function AppShell({
             <span>{activePlan?.name ?? "Plano"}</span>
             <span className="px-1.5 py-0.5 rounded bg-[#10B981]/20 text-[#10B981] font-medium">
               {activeTenant?.subscriptionStatus === "trialing"
-                ? "Trial 14d"
+                ? "Teste 14d"
                 : "Ativo"}
             </span>
           </div>

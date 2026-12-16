@@ -833,6 +833,11 @@ export const SEED_DEMO_INVENTORY: InventoryItem[] = [
 
 export async function seedDatabaseIfEmpty(): Promise<void> {
   await db.technicalSpecs.bulkPut(SEED_TECHNICAL_SPECS);
+  const { SEED_VEHICLE_CATALOG_TREE, SEED_SERVICE_KITS } = await import(
+    "./vehicleCatalogTree"
+  );
+  await db.vehicleCatalogTree.bulkPut(SEED_VEHICLE_CATALOG_TREE);
+  await db.serviceKits.bulkPut(SEED_SERVICE_KITS);
   const planCount = await db.saasPlans.count();
   if (planCount > 0) return;
 

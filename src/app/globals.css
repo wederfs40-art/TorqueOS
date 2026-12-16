@@ -2,31 +2,31 @@
 
 :root,
 .dark {
-  --background: #0F172A;
-  --foreground: #F8FAFC;
-  --card: #1E293B;
-  --card-foreground: #F8FAFC;
-  --popover: #1E293B;
-  --popover-foreground: #F8FAFC;
+  --background: #0F1115;
+  --foreground: #F1F5F9;
+  --card: #161920;
+  --card-foreground: #F1F5F9;
+  --popover: #161920;
+  --popover-foreground: #F1F5F9;
   --primary: #F59E0B;
-  --primary-foreground: #0F172A;
-  --secondary: #334155;
-  --secondary-foreground: #F8FAFC;
-  --muted: #1E293B;
+  --primary-foreground: #0F1115;
+  --secondary: #1E222B;
+  --secondary-foreground: #F1F5F9;
+  --muted: #161920;
   --muted-foreground: #94A3B8;
   --accent: #F59E0B;
-  --accent-foreground: #0F172A;
+  --accent-foreground: #0F1115;
   --success: #10B981;
   --destructive: #EF4444;
-  --destructive-foreground: #F8FAFC;
-  --border: #334155;
-  --input: #334155;
+  --destructive-foreground: #FFFFFF;
+  --border: #262A34;
+  --input: #262A34;
   --ring: #F59E0B;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
 }
 
 .light {
-  --background: #F8FAFC;
+  --background: #F4F5F7;
   --foreground: #0F172A;
   --card: #FFFFFF;
   --card-foreground: #0F172A;
@@ -34,17 +34,17 @@
   --popover-foreground: #0F172A;
   --primary: #D97706;
   --primary-foreground: #FFFFFF;
-  --secondary: #E2E8F0;
+  --secondary: #E2E5EC;
   --secondary-foreground: #0F172A;
-  --muted: #F1F5F9;
+  --muted: #F4F5F7;
   --muted-foreground: #64748B;
-  --accent: #F59E0B;
-  --accent-foreground: #0F172A;
+  --accent: #D97706;
+  --accent-foreground: #FFFFFF;
   --success: #059669;
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
-  --border: #CBD5E1;
-  --input: #CBD5E1;
+  --border: #E2E5EC;
+  --input: #E2E5EC;
   --ring: #D97706;
 }
 
@@ -64,12 +64,16 @@
   --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { AppShell, type ActiveModule } from "@/components/layout/AppShell";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
-import { KanbanModule } from "@/components/modules/KanbanModule";
+import { ServiceOrdersModule } from "@/components/modules/ServiceOrdersModule";
 import { ChecklistModule } from "@/components/modules/ChecklistModule";
 import { SaasAdminModule } from "@/components/modules/SaasAdminModule";
 import { EncyclopediaModule } from "@/components/modules/EncyclopediaModule";
@@ -18,11 +18,11 @@ export default function HomePage() {
 
   if (!ready) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0F172A] text-[#F8FAFC]">
+      <div className="min-h-screen flex items-center justify-center bg-[#0F1115] text-[#F1F5F9]">
         <div className="text-center space-y-2">
           <div className="w-8 h-8 border-2 border-[#F59E0B] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-[#94A3B8]">
-            Inicializando banco offline-first TorqueOS...
+            Inicializando banco local do TorqueOS...
           </p>
         </div>
       </div>
@@ -31,7 +31,15 @@ export default function HomePage() {
 
   return (
     <AppShell activeModule={activeModule} onSelectModule={setActiveModule}>
-      {activeModule === "kanban" && <KanbanModule />}
+      {activeModule === "kanban" && (
+        <ServiceOrdersModule
+          onOpenEncyclopedia={(model) => {
+            setDtcContext(model);
+            setActiveModule("encyclopedia");
+          }}
+          onOpenScanner={() => setActiveModule("obd2")}
+        />
+      )}
       {activeModule === "checklist" && <ChecklistModule />}
       {activeModule === "encyclopedia" && (
         <EncyclopediaModule initialDtcContext={dtcContext} />

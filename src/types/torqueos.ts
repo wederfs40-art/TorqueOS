@@ -304,3 +304,60 @@ export interface SyncQueueItem {
   lastError?: string;
   createdAt: string;
 }
+
+export type ItemApprovalStatus = "approved" | "pending" | "recommended_next";
+
+export interface ServiceKit {
+  id: string;
+  tenantId: string;
+  name: string;
+  description: string;
+  parts: {
+    oemCode: string;
+    name: string;
+    quantity: number;
+    costPrice: number;
+    marginPercent: number;
+    unitPrice: number;
+  }[];
+  services: {
+    description: string;
+    estimatedMinutes: number;
+    hourlyRate: number;
+    totalPrice: number;
+  }[];
+  createdAt: string;
+}
+
+export interface VehicleCatalogNode {
+  id: string;
+  brand: string;
+  model: string;
+  yearStart: number;
+  yearEnd: number;
+  engine: string;
+  fuel: string;
+}
+
+export interface FiscalDocument {
+  id: string;
+  tenantId: string;
+  workOrderId: string;
+  docType: "NFE_55" | "NFSE_MUNICIPAL";
+  status: "queued" | "authorized" | "error";
+  totalAmount: number;
+  payload: unknown;
+  createdAt: string;
+}
+
+export interface MechanicCommission {
+  id: string;
+  tenantId: string;
+  workOrderId: string;
+  mechanicId: string;
+  serviceTotal: number;
+  commissionRate: number;
+  commissionAmount: number;
+  createdAt: string;
+}
+

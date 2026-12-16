@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db/dexie";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
-import type { TechnicalVehicleSpec } from "@/types/torqueos";
+import type { TechnicalVehicleSpec, VehicleCatalogNode } from "@/types/torqueos";
 
 export function EncyclopediaModule({
   initialDtcContext,
@@ -21,6 +21,10 @@ export function EncyclopediaModule({
 }) {
   const { features } = useTorqueOS();
   const [specs, setSpecs] = useState<TechnicalVehicleSpec[]>([]);
+  const [catalogTree, setCatalogTree] = useState<VehicleCatalogNode[]>([]);
+  const [selectedBrand, setSelectedBrand] = useState<string>("");
+  const [selectedModel, setSelectedModel] = useState<string>("");
+  const [selectedEngine, setSelectedEngine] = useState<string>("");
   const [selectedId, setSelectedId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [generatingSpec, setGeneratingSpec] = useState(false);
@@ -41,6 +45,7 @@ export function EncyclopediaModule({
       setSpecs(list);
       if (list.length > 0 && !selectedId) setSelectedId(list[0].id);
     });
+    db.vehicleCatalogTree.toArray().then(setCatalogTree);
     const savedKey = localStorage.getItem("torqueos_gemini_key");
     if (savedKey) setApiKey(savedKey);
   }, [selectedId]);
