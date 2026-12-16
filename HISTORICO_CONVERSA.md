@@ -46,3 +46,11 @@ Este documento registra o resumo cronológico completo do diálogo e das entrega
     3. Geração de `out/index.html` e `npx cap sync android` para criar `capacitor.settings.gradle`.
     4. Atualização do Java no Windows para **JDK 21** (`winget install Microsoft.OpenJDK.21`), permitindo concluir `./gradlew assembleDebug` e gerar `android/app/build/outputs/apk/debug/app-debug.apk`.
 - **Usuário:** Solicitou a atualização final da documentação no GitHub e a criação deste documento com todo o diálogo.
+
+## 7. Expansão da Enciclopédia + IA & Modal Completo de O.S.
+- **Usuário:** Testou o APK no Android e solicitou mais veículos na Enciclopédia (como **Chevrolet Captiva 3.6 V6 AWD** e **Renault Logan 1.6**), geração real via IA e uma tela completa de Ordem de Serviço.
+- **Assistente:**
+  - Expandiu `SEED_TECHNICAL_SPECS` em `src/lib/db/seeds.ts` (Captiva 3.6 V6, Logan 1.6, Corolla 2.0, HB20, Compass T270, Ranger 3.2).
+  - Adicionou busca e botão **"Gerar Ficha com IA Gemini"** em `EncyclopediaModule.tsx`.
+  - Criou o `WorkOrderModal.tsx` com edição completa de Status, Queixa, Peças (custo/margem), Serviços e Total Geral ao clicar nos cards do Kanban.
+
