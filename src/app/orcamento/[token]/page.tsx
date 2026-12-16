@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { CheckCircle2, Wrench, ShieldCheck } from "lucide-react";
 import { db, enqueueSync } from "@/lib/db/dexie";
@@ -8,7 +8,7 @@ import { seedDatabaseIfEmpty } from "@/lib/db/seeds";
 import { formatCurrencyBRL } from "@/lib/utils";
 import type { WorkOrder } from "@/types/torqueos";
 
-export default function PublicApprovalPage() {
+function PublicApprovalContent() {
   const params = useParams<{ token: string }>();
   const [order, setOrder] = useState<WorkOrder | null>(null);
   const [loading, setLoading] = useState(true);
@@ -150,5 +150,19 @@ export default function PublicApprovalPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function PublicApprovalPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#0F172A] text-[#F8FAFC]">
+          Carregando orçamento...
+        </div>
+      }
+    >
+      <PublicApprovalContent />
+    </Suspense>
   );
 }
