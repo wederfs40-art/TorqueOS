@@ -54,3 +54,11 @@ Este documento registra o resumo cronológico completo do diálogo e das entrega
   - Adicionou busca e botão **"Gerar Ficha com IA Gemini"** em `EncyclopediaModule.tsx`.
   - Criou o `WorkOrderModal.tsx` com edição completa de Status, Queixa, Peças (custo/margem), Serviços e Total Geral ao clicar nos cards do Kanban.
 
+## 8. Redesign Industrial PT-BR, Lista de O.S. Split-View & Camada Fiscal
+- **Usuário:** Solicitou redesign industrial sem aparência de template de IA, 100% em Português do Brasil, substituição do Kanban por Lista Operacional + Orçamento Split-View, camada fiscal NF-e/NFS-e e árvore com 20 montadoras.
+- **Assistente:**
+  - Atualizou `globals.css`, `layout.tsx` e `AppShell.tsx` para Modo Escuro (`#0F1115`/`#161920`), Modo Claro (`#F4F5F7`/`#FFFFFF`), fontes `Inter` + `JetBrains Mono` e botões com `44px` de altura mínima.
+  - Criou `ServiceOrdersModule.tsx` (Lista Operacional + Editor Split-View com Kits de Revisão, Aprovação Parcial, Painel Privado de Lucro e Faturamento Multi-Pagamento).
+  - Criou `src/services/fiscalService.ts` (NF-e Modelo 55 e NFS-e LC 116/2003 item 14.01) e `src/lib/db/vehicleCatalogTree.ts` (20 montadoras brasileiras).
+
+
