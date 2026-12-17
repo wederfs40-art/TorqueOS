@@ -158,26 +158,36 @@ export function DashboardGarageModule({
             Nenhuma O.S. ativa no momento.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {activeOrders.slice(0, 5).map((os) => {
               const veh = vehicles[os.vehicleId];
               const cust = customers[os.customerId];
+              const statusLabel =
+                os.status === "checkin"
+                  ? "Orçamento"
+                  : os.status === "awaiting_parts"
+                    ? "Aguardando Peças"
+                    : "Em Execução";
               return (
                 <div
                   key={os.id}
-                  onClick={onGoToOrders}
-                  className="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[#F59E0B] cursor-pointer flex items-center justify-between gap-2 text-xs"
+                  onClick={() => onGoToOrders()}
+                  className="p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[#F59E0B] cursor-pointer flex items-center justify-between gap-3"
                 >
-                  <div>
-                    <span className="font-mono font-bold text-[#F59E0B] mr-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center font-mono font-bold text-xs shrink-0">
                       #{os.osNumber}
-                    </span>
-                    <strong>{veh?.plate ?? "—"}</strong> • {veh?.model ?? ""} —{" "}
-                    <span className="text-[var(--muted-foreground)]">
-                      {cust?.name ?? ""}
-                    </span>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm truncate">
+                        {veh?.brand} {veh?.model} ({veh?.plate ?? "—"})
+                      </div>
+                      <div className="text-xs text-[var(--muted-foreground)] truncate">
+                        {cust?.name ?? "Cliente"} • {statusLabel}
+                      </div>
+                    </div>
                   </div>
-                  <span className="font-mono font-bold text-emerald-500">
+                  <span className="font-mono font-bold text-sm shrink-0">
                     {formatCurrencyBRL(os.grandTotal)}
                   </span>
                 </div>
