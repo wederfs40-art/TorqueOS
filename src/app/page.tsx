@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { AppShell, type ActiveModule } from "@/components/layout/AppShell";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
-import { PatioModule } from "@/components/modules/PatioModule";
+import { OsListModule } from "@/components/modules/OsListModule";
 import { OsEditorModule } from "@/components/modules/OsEditorModule";
 import { RetaguardaModule } from "@/components/modules/RetaguardaModule";
 import { SaasAdminModule } from "@/components/modules/SaasAdminModule";
@@ -14,7 +14,7 @@ import { CatalogModule } from "@/components/modules/CatalogModule";
 export default function HomePage() {
   const { ready } = useTorqueOS();
   const [activeModule, setActiveModule] = useState<ActiveModule>("patio");
-  const [activeOsId, setActiveOsId] = useState<string | null>(null);
+  const [editingOsId, setEditingOsId] = useState<string | null>(null);
   const [dtcContext, setDtcContext] = useState<string>("");
 
   if (!ready) {
@@ -33,18 +33,21 @@ export default function HomePage() {
   return (
     <AppShell activeModule={activeModule} onSelectModule={setActiveModule}>
       {activeModule === "patio" && (
-        <PatioModule
-          onOpenOs={(osId) => {
-            setActiveOsId(osId);
+        <OsListModule
+          onNewOs={() => {
+            setEditingOsId(null);
+            setActiveModule("os_editor");
+          }}
+          onEditOs={(osId) => {
+            setEditingOsId(osId);
             setActiveModule("os_editor");
           }}
         />
       )}
       {activeModule === "os_editor" && (
         <OsEditorModule
-          osId={activeOsId}
-          onBackToPatio={() => setActiveModule("patio")}
-          onGoToCheckout={() => setActiveModule("retaguarda")}
+          osId={editingOsId}
+          onBackToList={() => setActiveModule("patio")}
         />
       )}
       {activeModule === "encyclopedia" && (
