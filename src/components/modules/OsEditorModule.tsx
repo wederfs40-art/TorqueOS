@@ -5,14 +5,17 @@ import {
   ArrowLeft,
   Plus,
   Trash2,
-  Play,
-  Pause,
   Save,
+  Printer,
+  MessageCircle,
+  CheckCircle2,
+  DollarSign,
   BookOpen,
 } from "lucide-react";
 import { db, enqueueSync } from "@/lib/db/dexie";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
 import { formatCurrencyBRL } from "@/lib/utils";
+import { emitFiscalDocumentsForOrder } from "@/services/fiscalService";
 import type {
   CatalogPart,
   Customer,
@@ -25,7 +28,7 @@ import type {
 } from "@/types/torqueos";
 
 interface OsEditorModuleProps {
-  osId: string | null; // null = Nova O.S.
+  osId: string | null;
   onBackToList: () => void;
 }
 
@@ -36,7 +39,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
   const [catalogParts, setCatalogParts] = useState<CatalogPart[]>([]);
   const [showCatalogPicker, setShowCatalogPicker] = useState(false);
 
-  // Cabeçalho Editável
+  // 1. Cliente & Veículo
   const [plate, setPlate] = useState("");
   const [brandModel, setBrandModel] = useState("");
   const [year, setYear] = useState<number>(2022);
@@ -46,17 +49,26 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
   const [customerWhatsapp, setCustomerWhatsapp] = useState("");
   const [status, setStatus] = useState<WorkOrderStatus>("checkin");
   const [mechanicId, setMechanicId] = useState("");
+  const [deliveryDate, setDeliveryDate] = useState(
+    new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+  );
 
-  // Itens da O.S.
+  // 2. Produtos/Peças & Serviços
   const [parts, setParts] = useState<WorkOrderPart[]>([]);
   const [services, setServices] = useState<WorkOrderService[]>([]);
 
-  // Formulário em linha única
   const [itemType, setItemType] = useState<"part" | "service">("part");
   const [itemCode, setItemCode] = useState("");
   const [itemDesc, setItemDesc] = useState("");
   const [itemQty, setItemQty] = useState<number>(1);
   const [itemPrice, setItemPrice] = useState<number>(0);
+
+  // 3. Pagamento & Observações (Padrão Oficina Integrada)
+  const [paymentMethod, setPaymentMethod] = useState("Pix");
+  const [installments, setInstallments] = useState("1x (À vista)");
+  const [discountTotal, setDiscountTotal] = useState<number>(0);
+  const [clientNotes, setClientNotes] = useState("");
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -79,6 +91,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
           setStatus(os.status);
           setParts(os.parts);
           setServices(os.services);
+          setClientNotes(os.complaint);
           if (os.services[0]?.mechanicId) {
             setMechanicId(os.services[0].mechanicId);
           }
@@ -103,25 +116,12 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
     })();
   }, [osId, activeTenant]);
 
-  // Cronômetro embutido para serviços
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setServices((prev) => {
-        if (!prev.some((s) => s.isTimerRunning)) return prev;
-        return prev.map((s) =>
-          s.isTimerRunning ? { ...s, trackedSeconds: s.trackedSeconds + 1 } : s
-        );
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!itemDesc.trim()) return;
+    const total = Number((itemQty * itemPrice).toFixed(2));
 
     if (itemType === "part") {
-      const total = Number((itemQty * itemPrice).toFixed(2));
       setParts((prev) => [
         ...prev,
         {
@@ -137,7 +137,6 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
         },
       ]);
     } else {
-      const total = Number((itemQty * itemPrice).toFixed(2));
       setServices((prev) => [
         ...prev,
         {
@@ -162,10 +161,10 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
 
   const totalParts = parts.reduce((acc, p) => acc + p.totalPrice, 0);
   const totalServices = services.reduce((acc, s) => acc + s.totalPrice, 0);
-  const grandTotal = totalParts + totalServices;
+  const grandTotal = Math.max(0, totalParts + totalServices - discountTotal);
 
-  const handleSave = async () => {
-    if (!activeTenant) return;
+  const saveToDb = async (overrideStatus?: WorkOrderStatus) => {
+    if (!activeTenant) return null;
     const now = new Date().toISOString();
 
     const custId = existingOs?.customerId ?? crypto.randomUUID();
@@ -214,10 +213,10 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
       osNumber: existingOs?.osNumber ?? nextNum,
       customerId: custId,
       vehicleId: vehId,
-      status,
+      status: overrideStatus ?? status,
       publicApprovalToken:
         existingOs?.publicApprovalToken ?? `os-${nextNum}-${Date.now()}`,
-      complaint: existingOs?.complaint ?? "Orçamento / O.S.",
+      complaint: clientNotes.trim() || "Orçamento / O.S.",
       parts,
       services,
       totalParts,
@@ -236,46 +235,93 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
       finalOs
     );
     await refreshContext();
+    setExistingOs(finalOs);
+    return finalOs;
+  };
+
+  const handleSave = async () => {
+    await saveToDb();
     onBackToList();
   };
 
-  const handleDeleteOs = async () => {
-    if (!existingOs || !activeTenant) return;
-    if (!window.confirm(`Excluir a O.S. #${existingOs.osNumber}?`)) return;
-    await db.workOrders.delete(existingOs.id);
-    await enqueueSync("work_orders", existingOs.id, activeTenant.id, "delete", {
-      id: existingOs.id,
-    });
-    await refreshContext();
-    onBackToList();
+  const handleConvertToOs = async () => {
+    setStatus("in_progress");
+    const saved = await saveToDb("in_progress");
+    if (saved) {
+      setFeedback(`Orçamento convertido na O.S. #${saved.osNumber} em Execução!`);
+      setTimeout(() => setFeedback(null), 4000);
+    }
   };
 
-  const formatTimer = (secs: number) => {
-    const m = Math.floor(secs / 60)
-      .toString()
-      .padStart(2, "0");
-    const s = (secs % 60).toString().padStart(2, "0");
-    return `${m}:${s}`;
+  const handleBillAndFiscal = async () => {
+    if (!activeTenant) return;
+    setStatus("ready_delivered");
+    const saved = await saveToDb("ready_delivered");
+    if (saved) {
+      await db.financialTransactions.put({
+        id: crypto.randomUUID(),
+        tenantId: activeTenant.id,
+        workOrderId: saved.id,
+        type: "income",
+        category: "Faturamento O.S.",
+        description: `O.S. #${saved.osNumber} (${paymentMethod} - ${installments})`,
+        amount: saved.grandTotal,
+        dueDate: new Date().toISOString().slice(0, 10),
+        paidAt: new Date().toISOString(),
+        status: "paid",
+        createdAt: new Date().toISOString(),
+      });
+      await emitFiscalDocumentsForOrder(saved);
+      setFeedback(
+        `O.S. #${saved.osNumber} faturada (${paymentMethod}) e NF-e/NFS-e enfileiradas!`
+      );
+      setTimeout(() => setFeedback(null), 5000);
+    }
   };
 
   return (
     <div className="space-y-4 pb-24">
-      {/* Cabeçalho de Cadastro/Edição */}
-      <div className="p-4 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-3">
-        <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
-          <h2 className="font-bold text-base">
+      {/* Cabeçalho */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">
             {existingOs
-              ? `Editando O.S. #${existingOs.osNumber}`
+              ? `Orçamento / O.S. #${existingOs.osNumber}`
               : "Novo Orçamento / Ordem de Serviço"}
           </h2>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Padrão operacional Oficina Integrada
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {status === "checkin" && (
+            <button
+              onClick={handleConvertToOs}
+              className="min-h-[44px] px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-4 h-4" /> Converter em O.S.
+            </button>
+          )}
           <button
             onClick={onBackToList}
             className="min-h-[44px] px-3 rounded-lg border border-[var(--border)] text-xs font-semibold flex items-center gap-1.5"
           >
-            <ArrowLeft className="w-4 h-4" /> Voltar para a Lista
+            <ArrowLeft className="w-4 h-4" /> Voltar
           </button>
         </div>
+      </div>
 
+      {feedback && (
+        <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4" /> {feedback}
+        </div>
+      )}
+
+      {/* Bloco 1: Cliente & Veículo */}
+      <div className="p-4 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-3">
+        <div className="text-xs font-bold uppercase text-[var(--muted-foreground)]">
+          1. Dados do Cliente e Veículo
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 text-xs">
           <div>
             <label className="block text-[var(--muted-foreground)] mb-1">
@@ -289,7 +335,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
               className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono font-bold uppercase"
             />
           </div>
-          <div className="col-span-2 sm:col-span-2">
+          <div className="col-span-2">
             <label className="block text-[var(--muted-foreground)] mb-1">
               Marca / Modelo
             </label>
@@ -297,7 +343,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
               type="text"
               value={brandModel}
               onChange={(e) => setBrandModel(e.target.value)}
-              placeholder="Ex: Chevrolet Onix 1.0 Turbo"
+              placeholder="Ex: Chevrolet Captiva 3.6 V6"
               className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)]"
             />
           </div>
@@ -314,19 +360,6 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
           </div>
           <div>
             <label className="block text-[var(--muted-foreground)] mb-1">
-              Motor
-            </label>
-            <input
-              type="text"
-              value={engineCode}
-              onChange={(e) => setEngineCode(e.target.value)}
-              placeholder="Ex: EA211 1.6"
-              className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[var(--muted-foreground)] mb-1">
               KM Atual
             </label>
             <input
@@ -338,19 +371,19 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
           </div>
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-[var(--muted-foreground)] mb-1">
-              Nome do Cliente
+              Cliente
             </label>
             <input
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Nome completo"
+              placeholder="Nome do cliente"
               className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)]"
             />
           </div>
           <div>
             <label className="block text-[var(--muted-foreground)] mb-1">
-              Telefone WhatsApp
+              WhatsApp
             </label>
             <input
               type="text"
@@ -370,14 +403,25 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
               className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-semibold"
             >
               <option value="checkin">Orçamento</option>
-              <option value="in_progress">Aprovado / Em Execução</option>
+              <option value="in_progress">Em Execução</option>
               <option value="awaiting_parts">Aguardando Peças</option>
               <option value="ready_delivered">Finalizado</option>
             </select>
           </div>
           <div>
             <label className="block text-[var(--muted-foreground)] mb-1">
-              Mecânico Responsável
+              Previsão Entrega
+            </label>
+            <input
+              type="date"
+              value={deliveryDate}
+              onChange={(e) => setDeliveryDate(e.target.value)}
+              className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[var(--muted-foreground)] mb-1">
+              Mecânico
             </label>
             <select
               value={mechanicId}
@@ -394,8 +438,11 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
         </div>
       </div>
 
-      {/* Bloco de Inclusão de Peças e Serviços (CRUD Real) */}
+      {/* Bloco 2: Produtos/Peças e Serviços */}
       <div className="p-4 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-3">
+        <div className="text-xs font-bold uppercase text-[var(--muted-foreground)]">
+          2. Produtos / Peças e Serviços
+        </div>
         <form
           onSubmit={handleAddItem}
           className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center"
@@ -405,8 +452,8 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
             onChange={(e) => setItemType(e.target.value as "part" | "service")}
             className="col-span-2 sm:col-span-2 min-h-[44px] px-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-semibold"
           >
-            <option value="part">Peça</option>
-            <option value="service">Serviço</option>
+            <option value="part">Produto / Peça</option>
+            <option value="service">Serviço / M.O.</option>
           </select>
 
           <div className="col-span-2 sm:col-span-2 flex gap-1">
@@ -431,7 +478,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
             type="text"
             value={itemDesc}
             onChange={(e) => setItemDesc(e.target.value)}
-            placeholder="Descrição do item"
+            placeholder="Descrição do produto ou serviço"
             className="col-span-2 sm:col-span-4 min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs"
             required
           />
@@ -441,7 +488,6 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
             min={1}
             value={itemQty}
             onChange={(e) => setItemQty(Number(e.target.value))}
-            placeholder="Qtd"
             className="col-span-1 sm:col-span-1 min-h-[44px] px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono"
           />
 
@@ -450,7 +496,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
             step="0.01"
             value={itemPrice}
             onChange={(e) => setItemPrice(Number(e.target.value))}
-            placeholder="Valor R$"
+            placeholder="R$"
             className="col-span-1 sm:col-span-1 min-h-[44px] px-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono"
           />
 
@@ -458,7 +504,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
             type="submit"
             className="col-span-2 sm:col-span-2 min-h-[44px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1"
           >
-            <Plus className="w-4 h-4" /> Adicionar Item
+            <Plus className="w-4 h-4" /> Adicionar
           </button>
         </form>
 
@@ -484,7 +530,6 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
           </div>
         )}
 
-        {/* Tabela de Itens da O.S. */}
         <div className="overflow-x-auto border border-[var(--border)] rounded-lg">
           <table className="w-full text-xs text-left">
             <thead>
@@ -493,9 +538,9 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
                 <th className="py-2 px-3">Código</th>
                 <th className="py-2 px-3">Descrição</th>
                 <th className="py-2 px-3">Qtd</th>
-                <th className="py-2 px-3">Valor Unit. (R$)</th>
+                <th className="py-2 px-3">Valor Unit.</th>
                 <th className="py-2 px-3 text-right">Subtotal</th>
-                <th className="py-2 px-3 text-right">Ações</th>
+                <th className="py-2 px-3 text-right">Excluir</th>
               </tr>
             </thead>
             <tbody>
@@ -504,49 +549,9 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
                   <td className="py-2 px-3 font-semibold">Peça</td>
                   <td className="py-2 px-3 font-mono">{p.oemCode}</td>
                   <td className="py-2 px-3 font-medium">{p.name}</td>
-                  <td className="py-2 px-3">
-                    <input
-                      type="number"
-                      min={1}
-                      value={p.quantity}
-                      onChange={(e) => {
-                        const q = Math.max(1, Number(e.target.value));
-                        setParts((prev) =>
-                          prev.map((x) =>
-                            x.id === p.id
-                              ? {
-                                  ...x,
-                                  quantity: q,
-                                  totalPrice: Number((q * x.unitPrice).toFixed(2)),
-                                }
-                              : x
-                          )
-                        );
-                      }}
-                      className="w-16 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono"
-                    />
-                  </td>
-                  <td className="py-2 px-3">
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={p.unitPrice}
-                      onChange={(e) => {
-                        const u = Number(e.target.value);
-                        setParts((prev) =>
-                          prev.map((x) =>
-                            x.id === p.id
-                              ? {
-                                  ...x,
-                                  unitPrice: u,
-                                  totalPrice: Number((x.quantity * u).toFixed(2)),
-                                }
-                              : x
-                          )
-                        );
-                      }}
-                      className="w-24 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono"
-                    />
+                  <td className="py-2 px-3 font-mono">{p.quantity}</td>
+                  <td className="py-2 px-3 font-mono">
+                    {formatCurrencyBRL(p.unitPrice)}
                   </td>
                   <td className="py-2 px-3 text-right font-mono font-bold tabular-nums">
                     {formatCurrencyBRL(p.totalPrice)}
@@ -556,62 +561,23 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
                       onClick={() =>
                         setParts((prev) => prev.filter((x) => x.id !== p.id))
                       }
-                      className="p-1.5 text-red-600 hover:bg-red-600/10 rounded"
-                      title="Excluir Item"
+                      className="p-1.5 text-red-600"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>
               ))}
-
               {services.map((s) => (
                 <tr key={s.id} className="border-b border-[var(--border)]/60">
                   <td className="py-2 px-3 font-semibold text-blue-500">
                     Serviço
                   </td>
                   <td className="py-2 px-3 font-mono">MO</td>
-                  <td className="py-2 px-3 font-medium">
-                    <div className="flex items-center gap-2">
-                      <span>{s.description}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setServices((prev) =>
-                            prev.map((x) =>
-                              x.id === s.id
-                                ? { ...x, isTimerRunning: !x.isTimerRunning }
-                                : x
-                            )
-                          )
-                        }
-                        className="px-2 py-0.5 rounded border border-[var(--border)] inline-flex items-center gap-1 font-mono text-[11px]"
-                      >
-                        {s.isTimerRunning ? (
-                          <Pause className="w-3 h-3 text-red-500" />
-                        ) : (
-                          <Play className="w-3 h-3 text-emerald-500" />
-                        )}
-                        {formatTimer(s.trackedSeconds)}
-                      </button>
-                    </div>
-                  </td>
+                  <td className="py-2 px-3 font-medium">{s.description}</td>
                   <td className="py-2 px-3 font-mono">1</td>
-                  <td className="py-2 px-3">
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={s.totalPrice}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setServices((prev) =>
-                          prev.map((x) =>
-                            x.id === s.id ? { ...x, totalPrice: v } : x
-                          )
-                        );
-                      }}
-                      className="w-24 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] font-mono"
-                    />
+                  <td className="py-2 px-3 font-mono">
+                    {formatCurrencyBRL(s.totalPrice)}
                   </td>
                   <td className="py-2 px-3 text-right font-mono font-bold tabular-nums">
                     {formatCurrencyBRL(s.totalPrice)}
@@ -621,8 +587,7 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
                       onClick={() =>
                         setServices((prev) => prev.filter((x) => x.id !== s.id))
                       }
-                      className="p-1.5 text-red-600 hover:bg-red-600/10 rounded"
-                      title="Excluir Item"
+                      className="p-1.5 text-red-600"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -631,6 +596,64 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Bloco 3: Condições de Pagamento & Observações */}
+      <div className="p-4 rounded-lg bg-[var(--card)] border border-[var(--border)] grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div>
+          <label className="block text-[var(--muted-foreground)] mb-1">
+            Forma de Pagamento
+          </label>
+          <select
+            value={paymentMethod}
+            onChange={(e) => setPaymentMethod(e.target.value)}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-semibold"
+          >
+            <option value="Pix">Pix</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Boleto">Boleto</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-[var(--muted-foreground)] mb-1">
+            Parcelamento
+          </label>
+          <select
+            value={installments}
+            onChange={(e) => setInstallments(e.target.value)}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)]"
+          >
+            <option value="1x (À vista)">1x (À vista)</option>
+            <option value="2x sem juros">2x sem juros</option>
+            <option value="3x sem juros">3x sem juros</option>
+            <option value="6x">6x</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-[var(--muted-foreground)] mb-1">
+            Desconto Geral (R$)
+          </label>
+          <input
+            type="number"
+            value={discountTotal}
+            onChange={(e) => setDiscountTotal(Number(e.target.value))}
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono"
+          />
+        </div>
+        <div className="md:col-span-3">
+          <label className="block text-[var(--muted-foreground)] mb-1">
+            Observações para o Cliente / Laudo
+          </label>
+          <textarea
+            rows={2}
+            value={clientNotes}
+            onChange={(e) => setClientNotes(e.target.value)}
+            placeholder="Descreva observações, garantia ou recomendações..."
+            className="w-full p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"
+          />
         </div>
       </div>
 
@@ -650,33 +673,47 @@ export function OsEditorModule({ osId, onBackToList }: OsEditorModuleProps) {
             </strong>
           </div>
           <div className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-            Total Geral:{" "}
+            Total Líquido:{" "}
             <span className="font-mono tabular-nums">
               {formatCurrencyBRL(grandTotal)}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={onBackToList}
-            className="min-h-[44px] px-4 rounded-lg border border-[var(--border)] text-xs font-semibold"
+            onClick={() => window.print()}
+            className="min-h-[44px] px-3 rounded-lg border border-[var(--border)] text-xs font-semibold flex items-center gap-1"
           >
-            Voltar para a Lista
+            <Printer className="w-4 h-4" /> PDF
           </button>
-          {existingOs && (
-            <button
-              onClick={handleDeleteOs}
-              className="min-h-[44px] px-4 rounded-lg bg-red-600 text-white text-xs font-bold"
-            >
-              Excluir O.S.
-            </button>
-          )}
+          <button
+            onClick={() => {
+              const msg = `Olá ${customerName}! Orçamento (${plate} - ${brandModel}): ${formatCurrencyBRL(
+                grandTotal
+              )}.`;
+              window.open(
+                `https://wa.me/${customerWhatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  msg
+                )}`,
+                "_blank"
+              );
+            }}
+            className="min-h-[44px] px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
+          >
+            <MessageCircle className="w-4 h-4" /> WhatsApp
+          </button>
+          <button
+            onClick={handleBillAndFiscal}
+            className="min-h-[44px] px-4 rounded-lg bg-[#F59E0B] text-[#0F1115] text-xs font-bold flex items-center gap-1"
+          >
+            <DollarSign className="w-4 h-4" /> Faturar / Fiscal
+          </button>
           <button
             onClick={handleSave}
             className="min-h-[44px] px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5"
           >
-            <Save className="w-4 h-4" /> Salvar Orçamento / O.S.
+            <Save className="w-4 h-4" /> Salvar
           </button>
         </div>
       </div>
