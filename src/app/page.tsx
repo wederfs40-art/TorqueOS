@@ -3,17 +3,18 @@
 import React, { useState } from "react";
 import { AppShell, type ActiveModule } from "@/components/layout/AppShell";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
-import { ServiceOrdersModule } from "@/components/modules/ServiceOrdersModule";
-import { ChecklistModule } from "@/components/modules/ChecklistModule";
+import { PatioModule } from "@/components/modules/PatioModule";
+import { OsEditorModule } from "@/components/modules/OsEditorModule";
+import { RetaguardaModule } from "@/components/modules/RetaguardaModule";
 import { SaasAdminModule } from "@/components/modules/SaasAdminModule";
 import { EncyclopediaModule } from "@/components/modules/EncyclopediaModule";
 import { Obd2ScannerModule } from "@/components/modules/Obd2ScannerModule";
 import { CatalogModule } from "@/components/modules/CatalogModule";
-import { InventoryFinanceModule } from "@/components/modules/InventoryFinanceModule";
 
 export default function HomePage() {
   const { ready } = useTorqueOS();
-  const [activeModule, setActiveModule] = useState<ActiveModule>("kanban");
+  const [activeModule, setActiveModule] = useState<ActiveModule>("patio");
+  const [activeOsId, setActiveOsId] = useState<string | null>(null);
   const [dtcContext, setDtcContext] = useState<string>("");
 
   if (!ready) {
@@ -31,16 +32,21 @@ export default function HomePage() {
 
   return (
     <AppShell activeModule={activeModule} onSelectModule={setActiveModule}>
-      {activeModule === "kanban" && (
-        <ServiceOrdersModule
-          onOpenEncyclopedia={(model) => {
-            setDtcContext(model);
-            setActiveModule("encyclopedia");
+      {activeModule === "patio" && (
+        <PatioModule
+          onOpenOs={(osId) => {
+            setActiveOsId(osId);
+            setActiveModule("os_editor");
           }}
-          onOpenScanner={() => setActiveModule("obd2")}
         />
       )}
-      {activeModule === "checklist" && <ChecklistModule />}
+      {activeModule === "os_editor" && (
+        <OsEditorModule
+          osId={activeOsId}
+          onBackToPatio={() => setActiveModule("patio")}
+          onGoToCheckout={() => setActiveModule("retaguarda")}
+        />
+      )}
       {activeModule === "encyclopedia" && (
         <EncyclopediaModule initialDtcContext={dtcContext} />
       )}
@@ -53,7 +59,7 @@ export default function HomePage() {
         />
       )}
       {activeModule === "catalog" && <CatalogModule />}
-      {activeModule === "inventory_finance" && <InventoryFinanceModule />}
+      {activeModule === "retaguarda" && <RetaguardaModule />}
       {activeModule === "saas_admin" && <SaasAdminModule />}
     </AppShell>
   );

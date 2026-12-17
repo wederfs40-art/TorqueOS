@@ -22,12 +22,12 @@ import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
 import { cn } from "@/lib/utils";
 
 export type ActiveModule =
-  | "kanban"
-  | "checklist"
+  | "patio"
+  | "os_editor"
   | "encyclopedia"
   | "obd2"
   | "catalog"
-  | "inventory_finance"
+  | "retaguarda"
   | "saas_admin";
 
 interface AppShellProps {
@@ -58,8 +58,8 @@ export function AppShell({
     icon: React.ElementType;
     locked?: boolean;
   }[] = [
-    { id: "kanban", label: "Pátio e Ordens de Serviço", icon: Kanban },
-    { id: "checklist", label: "Recepção e Checklist", icon: ClipboardCheck },
+    { id: "patio", label: "Pátio Operacional", icon: Kanban },
+    { id: "os_editor", label: "Orçamento e O.S.", icon: ClipboardCheck },
     {
       id: "encyclopedia",
       label: "Enciclopédia Técnica",
@@ -79,8 +79,8 @@ export function AppShell({
       locked: !features.partsCatalog,
     },
     {
-      id: "inventory_finance",
-      label: "Estoque, Caixa e Fiscal",
+      id: "retaguarda",
+      label: "Retaguarda e Gestão",
       icon: DollarSign,
     },
     { id: "saas_admin", label: "Planos e Administração", icon: Crown },

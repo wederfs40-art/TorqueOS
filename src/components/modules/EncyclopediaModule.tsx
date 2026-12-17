@@ -337,6 +337,41 @@ Responda em português com: 1) Causas Prováveis, 2) Testes Práticos, 3) Peças
                     <li key={i}>{step}</li>
                   ))}
                 </ol>
+
+                {/* Diagrama SVG de Sincronismo (Polias e Marcas de Ponto) */}
+                <div className="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                  <div className="text-[11px] font-semibold text-[var(--muted-foreground)] mb-2">
+                    Diagrama Esquemático de Sincronismo (Polias & Pontos)
+                  </div>
+                  <svg viewBox="0 0 360 160" className="w-full h-40">
+                    {/* Polia Comando Admissão */}
+                    <circle cx="110" cy="48" r="28" fill="none" stroke="#F59E0B" strokeWidth="2.5" />
+                    <circle cx="110" cy="48" r="6" fill="#F59E0B" />
+                    <line x1="110" y1="20" x2="110" y2="12" stroke="#EF4444" strokeWidth="2.5" />
+                    <text x="110" y="90" textAnchor="middle" fill="currentColor" fontSize="9">CMP Adm</text>
+
+                    {/* Polia Comando Escape */}
+                    <circle cx="250" cy="48" r="28" fill="none" stroke="#F59E0B" strokeWidth="2.5" />
+                    <circle cx="250" cy="48" r="6" fill="#F59E0B" />
+                    <line x1="250" y1="20" x2="250" y2="12" stroke="#EF4444" strokeWidth="2.5" />
+                    <text x="250" y="90" textAnchor="middle" fill="currentColor" fontSize="9">CMP Esc</text>
+
+                    {/* Polia Virabrequim */}
+                    <circle cx="180" cy="128" r="20" fill="none" stroke="#10B981" strokeWidth="2.5" />
+                    <circle cx="180" cy="128" r="5" fill="#10B981" />
+                    <line x1="180" y1="148" x2="180" y2="156" stroke="#EF4444" strokeWidth="2.5" />
+                    <text x="180" y="102" textAnchor="middle" fill="currentColor" fontSize="9">CKP (PMS)</text>
+
+                    {/* Correia / Corrente */}
+                    <path
+                      d="M 82 48 L 160 128 M 278 48 L 200 128 M 110 20 L 250 20"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeDasharray="4 3"
+                      opacity="0.5"
+                    />
+                  </svg>
+                </div>
               </div>
             )}
 
