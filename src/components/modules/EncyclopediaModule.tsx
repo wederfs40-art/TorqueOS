@@ -194,14 +194,34 @@ Responda em português com: 1) Causas Prováveis, 2) Testes Práticos, 3) Peças
 
             <select
               value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium"
+              onChange={(e) => {
+                const val = e.target.value;
+                const existing = specs.find((s) => s.id === val);
+                if (existing) {
+                  setSelectedId(val);
+                } else {
+                  const node = catalogTree.find((n) => n.id === val);
+                  if (node) {
+                    setSearchQuery(`${node.brand} ${node.model} ${node.engine}`);
+                  }
+                }
+              }}
+              className="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium max-w-full"
             >
-              {(filteredSpecs.length > 0 ? filteredSpecs : specs).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.brand} {s.model} ({s.engineCode})
-                </option>
-              ))}
+              <optgroup label="Fichas Técnicas Salvas (Offline)">
+                {(filteredSpecs.length > 0 ? filteredSpecs : specs).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.brand} {s.model} ({s.engineCode})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Catálogo Completo de Montadoras (Gerar com IA)">
+                {catalogTree.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.brand} {n.model} {n.yearStart}-{n.yearEnd} ({n.engine})
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
 
@@ -372,6 +392,37 @@ Responda em português com: 1) Causas Prováveis, 2) Testes Práticos, 3) Peças
                     />
                   </svg>
                 </div>
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.open(
+                        `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
+                          `diagrama ponto sincronismo ${activeSpec.brand} ${activeSpec.model} ${activeSpec.engineCode}`
+                        )}`,
+                        "_blank"
+                      )
+                    }
+                    className="px-3 py-2 rounded-lg bg-[#F59E0B] text-[#0F1115] text-xs font-bold"
+                  >
+                    Buscar Diagrama Real na Internet
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.open(
+                        `https://www.google.com/search?q=${encodeURIComponent(
+                          `manual de reparo oficina ${activeSpec.brand} ${activeSpec.model} ${activeSpec.engineCode} pdf`
+                        )}`,
+                        "_blank"
+                      )
+                    }
+                    className="px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-semibold"
+                  >
+                    Buscar Manuais de Reparo (PDF)
+                  </button>
+                </div>
               </div>
             )}
 
@@ -396,11 +447,27 @@ Responda em português com: 1) Causas Prováveis, 2) Testes Práticos, 3) Peças
             )}
 
             {tab === "electrical" && (
-              <ul className="space-y-2 text-sm list-disc list-inside">
-                {activeSpec.electricalNotes.map((note, i) => (
-                  <li key={i}>{note}</li>
-                ))}
-              </ul>
+              <div className="space-y-3">
+                <ul className="space-y-2 text-sm list-disc list-inside">
+                  {activeSpec.electricalNotes.map((note, i) => (
+                    <li key={i}>{note}</li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.open(
+                      `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
+                        `esquema eletrico injeção eletronica ${activeSpec.brand} ${activeSpec.model} ${activeSpec.engineCode}`
+                      )}`,
+                      "_blank"
+                    )
+                  }
+                  className="px-3 py-2 rounded-lg bg-[#F59E0B] text-[#0F1115] text-xs font-bold"
+                >
+                  Buscar Esquemas Elétricos Completos
+                </button>
+              </div>
             )}
           </div>
         )}

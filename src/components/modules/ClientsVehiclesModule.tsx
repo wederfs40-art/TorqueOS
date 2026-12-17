@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Users, Car, Plus, Trash2 } from "lucide-react";
+import { Users, Car, Plus, Trash2, Pencil, Search, X } from "lucide-react";
 import { db, enqueueSync } from "@/lib/db/dexie";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
 import type { Customer, Vehicle } from "@/types/torqueos";
@@ -11,13 +11,16 @@ export function ClientsVehiclesModule() {
   const [tab, setTab] = useState<"clients" | "vehicles">("clients");
   const [clients, setClients] = useState<Customer[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [search, setSearch] = useState("");
 
-  // Novo Cliente
+  // Cliente Form (Incluir / Editar)
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
   const [cName, setCName] = useState("");
   const [cCpf, setCCpf] = useState("");
   const [cPhone, setCPhone] = useState("");
 
-  // Novo Veículo
+  // Veículo Form (Incluir / Editar)
+  const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
   const [vClientId, setVClientId] = useState("");
   const [vPlate, setVPlate] = useState("");
   const [vBrand, setVBrand] = useState("");
@@ -41,35 +44,63 @@ export function ClientsVehiclesModule() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTenant]);
 
-  const handleAddClient = async (e: React.FormEvent) => {
+  const resetClientForm = () => {
+    setEditingClientId(null);
+    setCName("");
+    setCCpf("");
+    setCPhone("");
+  };
+
+  const resetVehicleForm = () => {
+    setEditingVehicleId(null);
+    setVPlate("");
+    setVBrand("");
+    setVModel("");
+    setVYear(2022);
+    setVEngine("");
+  };
+
+  const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTenant || !cName.trim()) return;
     const now = new Date().toISOString();
+    const existing = editingClientId
+      ? clients.find((c) => c.id === editingClientId)
+      : undefined;
+
     const cust: Customer = {
-      id: crypto.randomUUID(),
+      id: existing?.id ?? crypto.randomUUID(),
       tenantId: activeTenant.id,
       name: cName.trim(),
       cpfCnpj: cCpf.trim() || "—",
       phone: cPhone.trim(),
       whatsapp: cPhone.replace(/\D/g, ""),
-      createdAt: now,
+      createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
     await db.customers.put(cust);
-    await enqueueSync("customers", cust.id, activeTenant.id, "create", cust);
-    setCName("");
-    setCCpf("");
-    setCPhone("");
+    await enqueueSync(
+      "customers",
+      cust.id,
+      activeTenant.id,
+      existing ? "update" : "create",
+      cust
+    );
+    resetClientForm();
     await refreshContext();
     await loadAll();
   };
 
-  const handleAddVehicle = async (e: React.FormEvent) => {
+  const handleSaveVehicle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTenant || !vPlate.trim() || !vClientId) return;
     const now = new Date().toISOString();
+    const existing = editingVehicleId
+      ? vehicles.find((v) => v.id === editingVehicleId)
+      : undefined;
+
     const veh: Vehicle = {
-      id: crypto.randomUUID(),
+      id: existing?.id ?? crypto.randomUUID(),
       tenantId: activeTenant.id,
       customerId: vClientId,
       plate: vPlate.toUpperCase().trim(),
@@ -79,50 +110,80 @@ export function ClientsVehiclesModule() {
       engineCode: vEngine.trim() || "—",
       fuelType: "flex",
       bodyType: "hatch",
-      currentKm: 0,
-      avgMonthlyKm: 1000,
-      createdAt: now,
+      currentKm: existing?.currentKm ?? 0,
+      avgMonthlyKm: existing?.avgMonthlyKm ?? 1000,
+      createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
     await db.vehicles.put(veh);
-    await enqueueSync("vehicles", veh.id, activeTenant.id, "create", veh);
-    setVPlate("");
-    setVBrand("");
-    setVModel("");
-    setVEngine("");
+    await enqueueSync(
+      "vehicles",
+      veh.id,
+      activeTenant.id,
+      existing ? "update" : "create",
+      veh
+    );
+    resetVehicleForm();
     await refreshContext();
     await loadAll();
   };
 
+  const q = search.toLowerCase().trim();
+  const filteredClients = clients.filter(
+    (c) =>
+      c.name.toLowerCase().includes(q) ||
+      c.cpfCnpj.toLowerCase().includes(q) ||
+      c.phone.toLowerCase().includes(q)
+  );
+  const filteredVehicles = vehicles.filter(
+    (v) =>
+      v.plate.toLowerCase().includes(q) ||
+      v.brand.toLowerCase().includes(q) ||
+      v.model.toLowerCase().includes(q)
+  );
+
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        <button
-          onClick={() => setTab("clients")}
-          className={`min-h-[44px] px-4 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
-            tab === "clients"
-              ? "bg-[#F59E0B] text-[#0F1115] border-[#F59E0B]"
-              : "bg-[var(--card)] border-[var(--border)]"
-          }`}
-        >
-          <Users className="w-4 h-4" /> Cadastro de Clientes ({clients.length})
-        </button>
-        <button
-          onClick={() => setTab("vehicles")}
-          className={`min-h-[44px] px-4 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
-            tab === "vehicles"
-              ? "bg-[#F59E0B] text-[#0F1115] border-[#F59E0B]"
-              : "bg-[var(--card)] border-[var(--border)]"
-          }`}
-        >
-          <Car className="w-4 h-4" /> Cadastro de Veículos ({vehicles.length})
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setTab("clients")}
+            className={`min-h-[44px] px-4 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
+              tab === "clients"
+                ? "bg-[#F59E0B] text-[#0F1115] border-[#F59E0B]"
+                : "bg-[var(--card)] border-[var(--border)]"
+            }`}
+          >
+            <Users className="w-4 h-4" /> Clientes ({clients.length})
+          </button>
+          <button
+            onClick={() => setTab("vehicles")}
+            className={`min-h-[44px] px-4 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
+              tab === "vehicles"
+                ? "bg-[#F59E0B] text-[#0F1115] border-[#F59E0B]"
+                : "bg-[var(--card)] border-[var(--border)]"
+            }`}
+          >
+            <Car className="w-4 h-4" /> Veículos ({vehicles.length})
+          </button>
+        </div>
+
+        <div className="relative flex-1 max-w-xs">
+          <Search className="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Consultar..."
+            className="w-full min-h-[44px] pl-9 pr-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs"
+          />
+        </div>
       </div>
 
       {tab === "clients" && (
         <div className="space-y-4">
           <form
-            onSubmit={handleAddClient}
+            onSubmit={handleSaveClient}
             className="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"
           >
             <input
@@ -147,16 +208,28 @@ export function ClientsVehiclesModule() {
               onChange={(e) => setCPhone(e.target.value)}
               className="min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono"
             />
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center gap-1"
-            >
-              <Plus className="w-4 h-4" /> Cadastrar Cliente
-            </button>
+            <div className="flex gap-1.5">
+              <button
+                type="submit"
+                className="flex-1 min-h-[44px] rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center gap-1"
+              >
+                <Plus className="w-4 h-4" />{" "}
+                {editingClientId ? "Salvar" : "Incluir"}
+              </button>
+              {editingClientId && (
+                <button
+                  type="button"
+                  onClick={resetClientForm}
+                  className="min-h-[44px] px-3 rounded-lg border border-[var(--border)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="rounded-xl bg-[var(--card)] border border-[var(--border)] divide-y divide-[var(--border)]">
-            {clients.map((c) => (
+            {filteredClients.map((c) => (
               <div
                 key={c.id}
                 className="p-3.5 flex items-center justify-between text-xs"
@@ -167,15 +240,31 @@ export function ClientsVehiclesModule() {
                     {c.cpfCnpj} • {c.phone}
                   </div>
                 </div>
-                <button
-                  onClick={async () => {
-                    await db.customers.delete(c.id);
-                    await loadAll();
-                  }}
-                  className="p-2 text-red-500"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => {
+                      setEditingClientId(c.id);
+                      setCName(c.name);
+                      setCCpf(c.cpfCnpj);
+                      setCPhone(c.phone);
+                    }}
+                    className="p-2 text-blue-500"
+                    title="Editar Cliente"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (!window.confirm(`Excluir ${c.name}?`)) return;
+                      await db.customers.delete(c.id);
+                      await loadAll();
+                    }}
+                    className="p-2 text-red-500"
+                    title="Excluir Cliente"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -185,7 +274,7 @@ export function ClientsVehiclesModule() {
       {tab === "vehicles" && (
         <div className="space-y-4">
           <form
-            onSubmit={handleAddVehicle}
+            onSubmit={handleSaveVehicle}
             className="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs"
           >
             <select
@@ -221,16 +310,28 @@ export function ClientsVehiclesModule() {
               onChange={(e) => setVModel(e.target.value)}
               className="min-h-[44px] px-3 rounded-lg bg-[var(--background)] border border-[var(--border)]"
             />
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center gap-1"
-            >
-              <Plus className="w-4 h-4" /> Veículo
-            </button>
+            <div className="flex gap-1.5">
+              <button
+                type="submit"
+                className="flex-1 min-h-[44px] rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center gap-1"
+              >
+                <Plus className="w-4 h-4" />{" "}
+                {editingVehicleId ? "Salvar" : "Incluir"}
+              </button>
+              {editingVehicleId && (
+                <button
+                  type="button"
+                  onClick={resetVehicleForm}
+                  className="min-h-[44px] px-3 rounded-lg border border-[var(--border)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="rounded-xl bg-[var(--card)] border border-[var(--border)] divide-y divide-[var(--border)]">
-            {vehicles.map((v) => {
+            {filteredVehicles.map((v) => {
               const owner = clients.find((c) => c.id === v.customerId);
               return (
                 <div
@@ -246,15 +347,34 @@ export function ClientsVehiclesModule() {
                     </strong>{" "}
                     ({v.year}) • Proprietário: {owner?.name ?? "—"}
                   </div>
-                  <button
-                    onClick={async () => {
-                      await db.vehicles.delete(v.id);
-                      await loadAll();
-                    }}
-                    className="p-2 text-red-500"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setEditingVehicleId(v.id);
+                        setVClientId(v.customerId);
+                        setVPlate(v.plate);
+                        setVBrand(v.brand);
+                        setVModel(v.model);
+                        setVYear(v.year);
+                        setVEngine(v.engineCode);
+                      }}
+                      className="p-2 text-blue-500"
+                      title="Editar Veículo"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (!window.confirm(`Excluir ${v.plate}?`)) return;
+                        await db.vehicles.delete(v.id);
+                        await loadAll();
+                      }}
+                      className="p-2 text-red-500"
+                      title="Excluir Veículo"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
