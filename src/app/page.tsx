@@ -3,9 +3,11 @@
 import React, { useState } from "react";
 import { AppShell, type ActiveModule } from "@/components/layout/AppShell";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
-import { VisaoGeralModule } from "@/components/modules/VisaoGeralModule";
+import { DashboardGarageModule } from "@/components/modules/DashboardGarageModule";
 import { OsListModule } from "@/components/modules/OsListModule";
 import { OsEditorModule } from "@/components/modules/OsEditorModule";
+import { ClientsVehiclesModule } from "@/components/modules/ClientsVehiclesModule";
+import { ScheduleFinanceModule } from "@/components/modules/ScheduleFinanceModule";
 import { RetaguardaModule } from "@/components/modules/RetaguardaModule";
 import { SaasAdminModule } from "@/components/modules/SaasAdminModule";
 import { EncyclopediaModule } from "@/components/modules/EncyclopediaModule";
@@ -34,17 +36,13 @@ export default function HomePage() {
   return (
     <AppShell activeModule={activeModule} onSelectModule={setActiveModule}>
       {activeModule === "visao_geral" && (
-        <VisaoGeralModule
-          onOpenOs={(osId) => {
-            setEditingOsId(osId);
-            setActiveModule("os_editor");
-          }}
-          onNewOs={() => {
+        <DashboardGarageModule
+          onGoToOrders={() => setActiveModule("patio")}
+          onNewOrder={() => {
             setEditingOsId(null);
             setActiveModule("os_editor");
           }}
-          onGoToOsList={() => setActiveModule("patio")}
-          onGoToPlans={() => setActiveModule("saas_admin")}
+          onGoToInventory={() => setActiveModule("retaguarda")}
         />
       )}
       {activeModule === "patio" && (
@@ -65,6 +63,8 @@ export default function HomePage() {
           onBackToList={() => setActiveModule("patio")}
         />
       )}
+      {activeModule === "clients_vehicles" && <ClientsVehiclesModule />}
+      {activeModule === "schedule_finance" && <ScheduleFinanceModule />}
       {activeModule === "encyclopedia" && (
         <EncyclopediaModule initialDtcContext={dtcContext} />
       )}
@@ -77,7 +77,7 @@ export default function HomePage() {
         />
       )}
       {activeModule === "catalog" && <CatalogModule />}
-      {activeModule === "retaguarda" && <RetaguardaModule />}
+      {activeModule === "retaguarda" && <RetaguardaModule initialTab="estoque" />}
       {activeModule === "saas_admin" && <SaasAdminModule />}
     </AppShell>
   );

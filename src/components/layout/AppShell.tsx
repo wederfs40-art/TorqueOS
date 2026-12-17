@@ -25,6 +25,8 @@ export type ActiveModule =
   | "visao_geral"
   | "patio"
   | "os_editor"
+  | "clients_vehicles"
+  | "schedule_finance"
   | "encyclopedia"
   | "obd2"
   | "catalog"
@@ -59,9 +61,10 @@ export function AppShell({
     icon: React.ElementType;
     locked?: boolean;
   }[] = [
-    { id: "visao_geral", label: "Visão Geral", icon: Wrench },
+    { id: "visao_geral", label: "Dashboard", icon: Wrench },
     { id: "patio", label: "Ordens de Serviço", icon: Kanban },
-    { id: "os_editor", label: "Editor de O.S.", icon: ClipboardCheck },
+    { id: "clients_vehicles", label: "Clientes e Veículos", icon: ClipboardCheck },
+    { id: "schedule_finance", label: "Agenda e Financeiro", icon: DollarSign },
     {
       id: "encyclopedia",
       label: "Enciclopédia Técnica",
