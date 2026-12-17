@@ -22,6 +22,7 @@ import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
 import { cn } from "@/lib/utils";
 
 export type ActiveModule =
+  | "visao_geral"
   | "patio"
   | "os_editor"
   | "encyclopedia"
@@ -58,8 +59,9 @@ export function AppShell({
     icon: React.ElementType;
     locked?: boolean;
   }[] = [
-    { id: "patio", label: "Pátio Operacional", icon: Kanban },
-    { id: "os_editor", label: "Orçamento e O.S.", icon: ClipboardCheck },
+    { id: "visao_geral", label: "Visão Geral", icon: Wrench },
+    { id: "patio", label: "Ordens de Serviço", icon: Kanban },
+    { id: "os_editor", label: "Editor de O.S.", icon: ClipboardCheck },
     {
       id: "encyclopedia",
       label: "Enciclopédia Técnica",
@@ -236,7 +238,42 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-4 lg:p-6 overflow-y-auto pb-20 lg:pb-6">
+          {children}
+        </main>
+
+        {/* Barra de Navegação Inferior (Mobile / Android) */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-5">
+          {[
+            { id: "visao_geral" as ActiveModule, label: "Visão Geral", icon: Wrench },
+            { id: "patio" as ActiveModule, label: "O.S.", icon: Kanban },
+            { id: "retaguarda" as ActiveModule, label: "Financeiro", icon: DollarSign },
+            { id: "encyclopedia" as ActiveModule, label: "Enciclop.", icon: BookOpen },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = activeModule === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNav(item.id)}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium",
+                  active ? "text-[#F59E0B]" : "text-[var(--muted-foreground)]"
+                )}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[var(--muted-foreground)]"
+          >
+            <Menu className="w-5 h-5" />
+            <span>Mais</span>
+          </button>
+        </nav>
       </div>
     </div>
   );

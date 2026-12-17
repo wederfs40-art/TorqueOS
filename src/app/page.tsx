@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AppShell, type ActiveModule } from "@/components/layout/AppShell";
 import { useTorqueOS } from "@/components/providers/TorqueOSProvider";
+import { VisaoGeralModule } from "@/components/modules/VisaoGeralModule";
 import { OsListModule } from "@/components/modules/OsListModule";
 import { OsEditorModule } from "@/components/modules/OsEditorModule";
 import { RetaguardaModule } from "@/components/modules/RetaguardaModule";
@@ -13,7 +14,7 @@ import { CatalogModule } from "@/components/modules/CatalogModule";
 
 export default function HomePage() {
   const { ready } = useTorqueOS();
-  const [activeModule, setActiveModule] = useState<ActiveModule>("patio");
+  const [activeModule, setActiveModule] = useState<ActiveModule>("visao_geral");
   const [editingOsId, setEditingOsId] = useState<string | null>(null);
   const [dtcContext, setDtcContext] = useState<string>("");
 
@@ -32,6 +33,20 @@ export default function HomePage() {
 
   return (
     <AppShell activeModule={activeModule} onSelectModule={setActiveModule}>
+      {activeModule === "visao_geral" && (
+        <VisaoGeralModule
+          onOpenOs={(osId) => {
+            setEditingOsId(osId);
+            setActiveModule("os_editor");
+          }}
+          onNewOs={() => {
+            setEditingOsId(null);
+            setActiveModule("os_editor");
+          }}
+          onGoToOsList={() => setActiveModule("patio")}
+          onGoToPlans={() => setActiveModule("saas_admin")}
+        />
+      )}
       {activeModule === "patio" && (
         <OsListModule
           onNewOs={() => {
