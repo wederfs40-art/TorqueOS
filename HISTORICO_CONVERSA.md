@@ -61,4 +61,12 @@ Este documento registra o resumo cronológico completo do diálogo e das entrega
   - Criou `ServiceOrdersModule.tsx` (Lista Operacional + Editor Split-View com Kits de Revisão, Aprovação Parcial, Painel Privado de Lucro e Faturamento Multi-Pagamento).
   - Criou `src/services/fiscalService.ts` (NF-e Modelo 55 e NFS-e LC 116/2003 item 14.01) e `src/lib/db/vehicleCatalogTree.ts` (20 montadoras brasileiras).
 
+## 9. Integração TorqueGarageCar, Prints & Melhorias Finais
+- **Usuário:** Solicitou a adoção do estilo e recursos do `TorqueGarageCar` (Dashboard, OS, Clientes/Veículos, Estoque/Serviços, Agenda/Financeiro), replicação exata dos 4 prints, Enciclopédia com todos os veículos + busca de diagramas/manuais/esquemas elétricos, Catálogo com filtros + Mercado Livre e Cadastros com CRUD completo.
+- **Assistente:**
+  - Criou `DashboardGarageModule.tsx`, `ClientsVehiclesModule.tsx` (CRUD completo: Incluir, Editar, Excluir, Consultar) e `ScheduleFinanceModule.tsx`.
+  - Atualizou `OsListModule.tsx` e `OsEditorModule.tsx` replicando exatamente os 4 prints (Início, Listagem em cards e Editor com Checklist de Entrada, Peças/Serviços, Desconto, Pagamento e toggle OS Paga).
+  - Atualizou `EncyclopediaModule.tsx` (combobox com todos os veículos + botões de busca de diagramas reais, manuais PDF e esquemas elétricos) e `CatalogModule.tsx` (filtros por tipo + links diretos para Mercado Livre e Google Shopping).
+
+
 
